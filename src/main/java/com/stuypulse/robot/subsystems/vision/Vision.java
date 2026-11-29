@@ -90,19 +90,6 @@ public class Vision extends PeriodicSubsystem {
         hdrTimer.start();
     }
 
-    public Pose2d[] getCameraTargetPoses(Camera camera) {
-        TargetObservation[] targets = inputs.get(camera).objectDetections;
-        ArrayList<Pose2d> calculatedPoses = new ArrayList<>();
-        Pose2d robotPose = poseSupplier.get();
-        for (int i = 0; i < targets.length; i++) {
-            Option<Pose2d> result = getTargetPose(targets[i], camera.getRobotToCamera(), robotPose);
-            if (result instanceof Some(Pose2d pose)) {
-                calculatedPoses.add(pose);
-            }
-        }
-        return calculatedPoses.toArray(Pose2d[]::new);
-    }
-
     private Option<Pose2d> getTargetPose(
             TargetObservation target, Transform3d robotToCamera, Pose2d robotPose) {
         final Translation3d cameraToTarget =
@@ -172,6 +159,7 @@ public class Vision extends PeriodicSubsystem {
         List<Pose3d> allRobotPoses = new LinkedList<>();
         List<Pose3d> allRobotPosesAccepted = new LinkedList<>();
         List<Pose3d> allRobotPosesRejected = new LinkedList<>();
+        List<Pose2d> allObjectPosesAccepted = new ArrayList<>();
 
         // Loop over cameras
         for (Entry<Camera, VisionIO> entry : io.entrySet()) {
@@ -186,6 +174,7 @@ public class Vision extends PeriodicSubsystem {
             List<Pose3d> robotPoses = new LinkedList<>();
             List<Pose3d> robotPosesAccepted = new LinkedList<>();
             List<Pose3d> robotPosesRejected = new LinkedList<>();
+            List<Pose2d> objectPosesAccepted = new ArrayList<>();
 
             // Add tag poses
             for (int tagId : currentInputs.tagIds) {
@@ -248,6 +237,18 @@ public class Vision extends PeriodicSubsystem {
                         VecBuilder.fill(linearStdDev, linearStdDev, angularStdDev));
             }
 
+            Pose2d robotPose = poseSupplier.get();
+            for (int i = 0; i < currentInputs.objectDetections.length; i++) {
+                Option<Pose2d> result =
+                        getTargetPose(
+                                currentInputs.objectDetections[i],
+                                entry.getKey().getRobotToCamera(),
+                                robotPose);
+                if (result instanceof Some(Pose2d pose)) {
+                    objectPosesAccepted.add(pose);
+                }
+            }
+
             // Log camera metadata
             Logger.recordOutput(
                     "Vision/Camera" + currentCameraData.name() + "/TagPoses",
@@ -261,19 +262,26 @@ public class Vision extends PeriodicSubsystem {
             Logger.recordOutput(
                     "Vision/Camera" + currentCameraData.name() + "/RobotPosesRejected",
                     robotPosesRejected.toArray(new Pose3d[robotPosesRejected.size()]));
+            Logger.recordOutput(
+                    "Vision/Camera" + currentCameraData.name() + "/ObjectPosesAccepted",
+                    objectPosesAccepted.toArray(new Pose2d[objectPosesAccepted.size()]));
             allTagPoses.addAll(tagPoses);
             allRobotPoses.addAll(robotPoses);
             allRobotPosesAccepted.addAll(robotPosesAccepted);
             allRobotPosesRejected.addAll(robotPosesRejected);
+            allObjectPosesAccepted.addAll(objectPosesAccepted);
         }
 
         // Log summary data
-        Logger.recordOutput("Vision/Summary/TagPoses", allTagPoses.toArray(new Pose3d[0]));
-        Logger.recordOutput("Vision/Summary/RobotPoses", allRobotPoses.toArray(new Pose3d[0]));
+        Logger.recordOutput("Vision/Summary/TagPoses", allTagPoses.toArray(Pose3d[]::new));
+        Logger.recordOutput("Vision/Summary/RobotPoses", allRobotPoses.toArray(Pose3d[]::new));
         Logger.recordOutput(
-                "Vision/Summary/RobotPosesAccepted", allRobotPosesAccepted.toArray(new Pose3d[0]));
+                "Vision/Summary/RobotPosesAccepted", allRobotPosesAccepted.toArray(Pose3d[]::new));
         Logger.recordOutput(
-                "Vision/Summary/RobotPosesRejected", allRobotPosesRejected.toArray(new Pose3d[0]));
+                "Vision/Summary/RobotPosesRejected", allRobotPosesRejected.toArray(Pose3d[]::new));
+        Logger.recordOutput(
+                "Vision/Summary/ObjectPosesAccepted",
+                allObjectPosesAccepted.toArray(Pose2d[]::new));
     }
 
     @Override
