@@ -33,6 +33,8 @@ import org.wpilib.math.numbers.N1;
 import org.wpilib.math.numbers.N3;
 import org.wpilib.system.Timer;
 import org.wpilib.util.Alert;
+import org.wpilib.util.option.Option;
+import org.wpilib.util.option.Some;
 
 import com.limelightvision.IMUMode;
 import com.limelightvision.Limelight;
@@ -93,15 +95,15 @@ public class Vision extends PeriodicSubsystem {
         ArrayList<Pose2d> calculatedPoses = new ArrayList<>();
         Pose2d robotPose = poseSupplier.get();
         for (int i = 0; i < targets.length; i++) {
-            Optional<Pose2d> pose = getTargetPose(targets[i], camera.getRobotToCamera(), robotPose);
-            if (pose.isPresent()) {
-                calculatedPoses.add(pose.get());
+            Option<Pose2d> result = getTargetPose(targets[i], camera.getRobotToCamera(), robotPose);
+            if (result instanceof Some(Pose2d pose)) {
+                calculatedPoses.add(pose);
             }
         }
         return calculatedPoses.toArray(Pose2d[]::new);
     }
 
-    private Optional<Pose2d> getTargetPose(
+    private Option<Pose2d> getTargetPose(
             TargetObservation target, Transform3d robotToCamera, Pose2d robotPose) {
         final Translation3d cameraToTarget =
                 new Translation3d(
@@ -113,7 +115,7 @@ public class Vision extends PeriodicSubsystem {
 
         final double dz = BVCConstants.BUMPER_HEIGHT.in(Meters) - robotToCamera.getZ();
         if (robotToTarget.getZ() * dz <= 0) {
-            return Optional.empty();
+            return Option.none();
         }
 
         final double scale = dz / robotToTarget.getZ();
@@ -128,12 +130,12 @@ public class Vision extends PeriodicSubsystem {
 
         final Translation2d fieldRelative =
                 robotPose.getTranslation().plus(robotRelative.rotateBy(robotPose.getRotation()));
-        return Optional.of(new Pose2d(fieldRelative, Rotation2d.ZERO));
+        return Option.some(new Pose2d(fieldRelative, Rotation2d.ZERO));
     }
 
-    public Optional<Integer> getPipeline() {
+    public Option<Integer> getPipeline() {
         Iterator<VisionIOInputsAutoLogged> iterator = inputs.values().iterator();
-        return iterator.hasNext() ? Optional.of(iterator.next().currentPipeline) : Optional.empty();
+        return iterator.hasNext() ? Option.some(iterator.next().currentPipeline) : Option.none();
     }
 
     @Override
@@ -150,13 +152,11 @@ public class Vision extends PeriodicSubsystem {
         }
         Limelight.setSharedRobotOrientation(poseSupplier.get().getRotation().getDegrees());
 
-        Optional<Integer> pipeline = getPipeline();
-
         if (hdrTimer.hasElapsed(VisionConstants.VisionSettings.HDR_SWITCHING_INTERVAL)
                 && VisionConstants.VisionSettings.HDR_ENABLED.get()
-                && pipeline.isPresent()) {
+                && getPipeline() instanceof Some(Integer pipeline)) {
             int nextPipeline =
-                    pipeline.get() == Pipeline.HIGH_SUN.getIndex()
+                    pipeline == Pipeline.HIGH_SUN.getIndex()
                             ? Pipeline.LOW_SUN.getIndex()
                             : Pipeline.HIGH_SUN.getIndex();
 
