@@ -23,7 +23,7 @@ public class SwerveFFCharacterization implements OpMode {
     private final Command command;
 
     public SwerveFFCharacterization(Robot robot) {
-        swerve = robot.getContainer().getSwerve();
+        swerve = robot.swerve;
 
         command = DriveCommands.feedforwardCharacterization(swerve);
     }
