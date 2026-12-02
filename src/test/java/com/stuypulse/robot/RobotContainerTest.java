@@ -19,6 +19,9 @@ public class RobotContainerTest {
 
     @Test
     public void testRobotContainer() {
-        assertDoesNotThrow(RobotContainer::new);
+        assertDoesNotThrow(
+                () -> {
+                    new RobotContainer();
+                });
     }
 }

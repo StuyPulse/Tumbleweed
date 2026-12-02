@@ -2,7 +2,7 @@
 /* Copyright (c) 2026 StuyPulse Robotics. All rights reserved.*/
 /* This work is licensed under the terms of the MIT license.  */
 /**************************************************************/
-package com.stuypulse.robot.util.talonfx.config;
+package com.stuypulse.robot.util.talonfx;
 
 import com.ctre.phoenix6.configs.CANcoderConfiguration;
 import com.ctre.phoenix6.configs.MagnetSensorConfigs;
@@ -28,7 +28,7 @@ public class CANCoderConfig {
     // MAGNET SENSOR CONFIGS
 
     public CANCoderConfig withSensorDirection(SensorDirectionValue sensorDirection) {
-        magnetSensorConfigs.withSensorDirection(sensorDirection);
+        magnetSensorConfigs.SensorDirection = sensorDirection;
 
         configuration.withMagnetSensor(magnetSensorConfigs);
 
@@ -36,7 +36,7 @@ public class CANCoderConfig {
     }
 
     public CANCoderConfig withAbsoluteSensorDiscontinuityPoint(double discontinuityPoint) {
-        magnetSensorConfigs.withAbsoluteSensorDiscontinuityPoint(discontinuityPoint);
+        magnetSensorConfigs.AbsoluteSensorDiscontinuityPoint = discontinuityPoint;
 
         configuration.withMagnetSensor(magnetSensorConfigs);
 
@@ -44,7 +44,7 @@ public class CANCoderConfig {
     }
 
     public CANCoderConfig withMagnetOffset(double magnetOffset) {
-        magnetSensorConfigs.withMagnetOffset(magnetOffset);
+        magnetSensorConfigs.MagnetOffset = magnetOffset;
 
         configuration.withMagnetSensor(magnetSensorConfigs);
 
