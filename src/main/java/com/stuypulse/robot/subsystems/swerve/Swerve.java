@@ -15,6 +15,7 @@ import com.stuypulse.robot.util.PeriodicSubsystem;
 import com.stuypulse.robot.util.robotsimulation.SimulatedMechanism;
 
 import org.wpilib.driverstation.RobotState;
+import org.wpilib.math.controller.PIDController;
 import org.wpilib.hardware.hal.HAL;
 import org.wpilib.math.estimator.SwerveDrivePoseEstimator;
 import org.wpilib.math.geometry.Pose2d;
@@ -32,6 +33,8 @@ import org.wpilib.math.numbers.N3;
 import org.wpilib.telemetry.Telemetry;
 import org.wpilib.util.Alert;
 
+import bline.commands.FollowPath;
+import bline.following.DriveType;
 import java.util.Optional;
 import java.util.concurrent.locks.Lock;
 import java.util.concurrent.locks.ReentrantLock;
@@ -133,6 +136,23 @@ public class Swerve extends PeriodicSubsystem implements SimulatedMechanism {
         //         });
     }
 
+    private final FollowPath.Builder pathBuilder =
+            new FollowPath.Builder(
+                            DriveType.SWERVE,
+                            this,
+                            this::getPose,
+                            this::resetPose,
+                            this::getVelocities,
+                            this::runVelocity,
+                            new PIDController(12.0, 0.0, 0.0),
+                            new PIDController(7.0, 0.0, 0.0),
+                            new PIDController(0.5, 0.0, 0.0))
+                    .withDefaultShouldFlip();
+
+    public FollowPath.Builder getPathBuilder() {
+        return pathBuilder;
+    }
+
     public void resetPose(final Pose2d pose) {
         poseEstimator.resetPosition(rawGyroRotation, getModulePositions(), pose);
     }
@@ -197,7 +217,7 @@ public class Swerve extends PeriodicSubsystem implements SimulatedMechanism {
             // Apply update
             poseEstimator.updateWithTime(sampleTimestamps[i], rawGyroRotation, modulePositions);
         }
-        Logger.recordOutput("AdvScope/SwerveStates", getChassisVelocities());
+        Logger.recordOutput("AdvScope/SwerveStates", getVelocities());
 
         // Update gyro alert
         gyroDisconnectedAlert.set(
@@ -291,7 +311,7 @@ public class Swerve extends PeriodicSubsystem implements SimulatedMechanism {
 
     /** Returns the measured chassis speeds of the robot. */
     @AutoLogOutput(key = "SwerveChassisVelocities/Measured")
-    private ChassisVelocities getChassisVelocities() {
+    private ChassisVelocities getVelocities() {
         return kinematics.toChassisVelocities(getModuleStates());
     }
 
