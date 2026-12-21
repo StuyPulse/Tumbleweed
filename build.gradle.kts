@@ -32,7 +32,8 @@ deploy.targets.register<SystemCore>("systemcore") {
         // Set to true to use debug including JNI, which will drastically impact performance.
         debugJni = false
         jvmArgs.add("-XX:+UseCompactObjectHeaders")
-        jvmArgs.add("--add-modules jdk.incubator.vector")
+        jvmArgs.add("--add-modules")
+        jvmArgs.add("jdk.incubator.vector")
     }
 
     artifacts.register<FileTreeArtifact>("wpilibStaticFileDeploy") {
@@ -88,6 +89,20 @@ dependencies {
 tasks.test {
     useJUnitPlatform()
     systemProperty("junit.jupiter.extensions.autodetection.enabled", "true")
+    jvmArgs(
+        "-XX:+UseCompactObjectHeaders",
+        "--add-modules", "jdk.incubator.vector",
+        "-XX:+UseZGC",
+        "-XX:StartFlightRecording=" +
+        listOf(
+            "filename=${layout.buildDirectory.get().asFile}/reports/rec.jfr",
+            "settings=profile",
+            "method-trace=com.stuypulse.robot.util.bvc.ConstraintCalculator",
+            "method-timing=com.stuypulse.robot.util.bvc.ConstraintCalculator",
+            "jdk.ExecutionSample#period=1ms",
+            "jdk.NativeMethodSample#period=1ms",
+        ).joinToString(",")
+    )
 }
 
 tasks.jar {
@@ -104,6 +119,7 @@ tasks.jar {
 
 tasks.withType<JavaCompile> {
     options.compilerArgs.add("-XDstringConcat=inline") // Configure string concat to always inline compile
+    options.compilerArgs.addAll(listOf("--add-modules", "jdk.incubator.vector")) // expose vector api
 }
 
 fun isFullyCommented(f: File): Boolean {

@@ -4,12 +4,15 @@
 /**************************************************************/
 package com.stuypulse.robot.subsystems.vision;
 
+import static org.wpilib.units.Units.Meters;
 import static org.wpilib.units.Units.Seconds;
 
 import org.wpilib.math.geometry.Rotation3d;
 import org.wpilib.math.geometry.Transform3d;
+import org.wpilib.units.measure.Distance;
 import org.wpilib.units.measure.Time;
 
+import com.limelightvision.IMUMode;
 import org.littletonrobotics.junction.networktables.LoggedNetworkBoolean;
 
 public interface VisionConstants {
@@ -19,7 +22,7 @@ public interface VisionConstants {
 
         Time HDR_SWITCHING_INTERVAL = Seconds.of(0.5);
 
-        int RESET_IMU_INDEX = 1;
+        IMUMode RESET_IMU_MODE = IMUMode.EXTERNAL_SEED_INTERNAL;
 
         // Basic filtering thresholds
         double MAX_AMBIGUITY = 0.3;
@@ -38,6 +41,10 @@ public interface VisionConstants {
         double BUZZ_DEBOUNCE = 0.25;
     }
 
+    interface BVCConstants {
+        Distance BUMPER_HEIGHT = Meters.of(0.1);
+    }
+
     record CameraData(String name, Transform3d robotToCamera, double stdDevFactor) {}
 
     /**
@@ -48,7 +55,8 @@ public interface VisionConstants {
      * </code>
      */
     public enum Camera {
-        ;
+        THE_WATCHER(
+                "limelight", new Transform3d(12.860069, 3.104600, -7.036811, Rotation3d.ZERO), 1.0);
         private final CameraData data;
 
         /**
@@ -86,7 +94,9 @@ public interface VisionConstants {
 
     public enum Pipeline {
         HIGH_SUN(0),
-        LOW_SUN(1);
+        LOW_SUN(1),
+        LAB(2),
+        BUMPER_DET(3);
 
         private final int index;
 
