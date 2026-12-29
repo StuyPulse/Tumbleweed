@@ -5,7 +5,6 @@
 package com.stuypulse.robot.util.talonfx.logged;
 
 import org.wpilib.units.Measure;
-import org.wpilib.util.Color;
 import org.wpilib.util.WPISerializable;
 import org.wpilib.util.struct.StructSerializable;
 
@@ -14,20 +13,18 @@ import java.util.Objects;
 import org.littletonrobotics.junction.LogTable;
 
 /**
- *
- *
- * <h2>Log Table Utility</h2>
- *
- * <p>Utility methods for reading and writing dynamically typed values to and from a {@code
+ * Contains utility methods for reading and writing dynamically typed values to and from a {@link
  * LogTable}.
  *
- * <p>This centralizes type handling without having to duplicate the same if else logic in multiple
- * places.
+ * <p>This centralizes type handling without having to duplicate the same type checking logic in
+ * multiple places.
  *
  * @author Faizaan (https://github.com/Faizaan-J)
  */
 public final class LogTableUtil {
-    private LogTableUtil() {}
+    private LogTableUtil() {
+        throw new UnsupportedOperationException("This class cannot be instantiated");
+    }
 
     /**
      * Puts a value into a {@code LogTable} with the given key, automatically handling the type of
@@ -45,7 +42,6 @@ public final class LogTableUtil {
             case Object _ when value.getClass().isArray() -> putArray(table, key, value);
             case Measure<?> measure -> table.putMeasure(key, measure);
             case WPISerializable serializable -> table.put(key, serializable);
-            case Color color -> table.put(key, color);
             case Boolean b -> table.put(key, b);
             case Double d -> table.put(key, d);
             case Integer i -> table.put(key, i);
@@ -108,7 +104,6 @@ public final class LogTableUtil {
                             getArray(table, key, defaultValue);
                     case Measure<?> measure -> table.getMeasure(key, measure);
                     case WPISerializable serializable -> table.get(key, serializable);
-                    case Color color -> table.get(key, color);
                     case Boolean b -> Boolean.valueOf(table.get(key, b));
                     case Double d -> Double.valueOf(table.get(key, d));
                     case Integer i -> Integer.valueOf(table.get(key, i));
@@ -187,7 +182,6 @@ public final class LogTableUtil {
         return switch (value) {
             case Measure<?> _ -> true;
             case WPISerializable _ -> true;
-            case Color _ -> true;
             case Boolean _ -> true;
             case Double _ -> true;
             case Integer _ -> true;

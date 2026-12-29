@@ -7,7 +7,7 @@ package com.stuypulse.robot.subsystems.swerve;
 import org.wpilib.math.geometry.Rotation2d;
 import org.wpilib.math.kinematics.SwerveModulePosition;
 import org.wpilib.math.kinematics.SwerveModuleVelocity;
-import org.wpilib.math.util.Units;
+import org.wpilib.math.util.UnitConversions;
 import org.wpilib.util.Alert;
 
 import com.ctre.phoenix6.configs.CANcoderConfiguration;
@@ -71,10 +71,6 @@ public class Module {
         driveDisconnectedAlert.set(!inputs.driveConnected);
         turnDisconnectedAlert.set(!inputs.turnConnected);
         turnEncoderDisconnectedAlert.set(!inputs.turnEncoderConnected);
-
-        Logger.recordOutput(
-                "Swerve/Module " + index + "/Linear Velocity",
-                inputs.driveVelocityRadPerSec * constants.WheelRadius);
     }
 
     /** Runs the module with the specified setpoint state. Mutates the state to optimize it. */
@@ -82,8 +78,6 @@ public class Module {
         // Optimize velocity setpoint
         state = state.optimize(getAngle());
         state = state.cosineScale(inputs.turnPosition);
-
-        Logger.recordOutput("Swerve/Setpoints/Velocity", state.velocity);
 
         // Apply setpoints
         io.setDriveVelocity(state.velocity / constants.WheelRadius);
@@ -127,8 +121,8 @@ public class Module {
         return new SwerveModulePosition(getPositionMeters(), getAngle());
     }
 
-    /** Returns the module state (turn angle and drive velocity). */
-    public SwerveModuleVelocity getState() {
+    /** Returns the module velocity (turn angle and drive velocity). */
+    public SwerveModuleVelocity getVelocity() {
         return new SwerveModuleVelocity(getVelocityMetersPerSec(), getAngle());
     }
 
@@ -149,6 +143,6 @@ public class Module {
 
     /** Returns the module velocity in rotations/sec (Phoenix native units). */
     public double getFFCharacterizationVelocity() {
-        return Units.radiansToRotations(inputs.driveVelocityRadPerSec);
+        return UnitConversions.radiansToRotations(inputs.driveVelocityRadPerSec);
     }
 }

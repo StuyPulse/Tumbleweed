@@ -9,16 +9,23 @@ import static org.wpilib.units.Units.Seconds;
 
 import org.wpilib.math.geometry.Rotation3d;
 import org.wpilib.math.geometry.Transform3d;
+import org.wpilib.tunable.TunableBoolean;
+import org.wpilib.tunable.Tunables;
 import org.wpilib.units.measure.Distance;
 import org.wpilib.units.measure.Time;
+import org.wpilib.util.option.Option;
 
 import com.limelightvision.IMUMode;
-import org.littletonrobotics.junction.networktables.LoggedNetworkBoolean;
 
 public interface VisionConstants {
     public interface VisionSettings {
-        LoggedNetworkBoolean HDR_ENABLED =
-                new LoggedNetworkBoolean("/Tuning/Vision/HDR Enabled", false);
+        /**
+         * Boolean field that is toggleable via NetworkTables that determines whether HDR pipeline
+         * switching is utilized. HDR allows cameras to function effectively in a greater range of
+         * lighting by switching rapidly between a variety of low, medium, and high lighting
+         * pipelines.
+         */
+        TunableBoolean HDR_ENABLED = Tunables.addBoolean("/Tuning/Vision/HDR Enabled", false);
 
         Time HDR_SWITCHING_INTERVAL = Seconds.of(0.5);
 
@@ -45,50 +52,55 @@ public interface VisionConstants {
         Distance BUMPER_HEIGHT = Meters.of(0.1);
     }
 
-    record CameraData(String name, Transform3d robotToCamera, double stdDevFactor) {}
-
     /**
-     * Represents a camera from its physical position and identified by name.
+     * Represents a camera from its physical position and identified by name, which must be unique.
      *
      * <p>An constant of this enum looks like this <code>
-     * NAME("detailed name", {@link Transform3d#Transform3d(double, double, double, Rotation3d) new Transform3d(x, y, z, rotation)}, 1.0);
+     * NAME("detailed name", {@link Transform3d#Transform3d(double, double, double, Rotation3d) new Transform3d(x, y, z, rotation)}, 1.0, CameraType.LIMELIGHT);
      * </code>
      */
     public enum Camera {
         THE_WATCHER(
-                "limelight", new Transform3d(12.860069, 3.104600, -7.036811, Rotation3d.ZERO), 1.0);
-        private final CameraData data;
+                "limelight",
+                new Transform3d(12.860069, 3.104600, -7.036811, Rotation3d.ZERO),
+                1.0,
+                CameraType.LIMELIGHT);
+
+        private final String name;
+        private final Transform3d robotToCamera;
+        private final double stdDevFactor;
+        private final CameraType type;
 
         /**
-         * Internal constructor to setup a camera with a {@link CameraData} instance
+         * Internal constructor to setup a camera.
          *
          * @param name name of the camera, can be more detailed than its simple enum constant's name
          * @param robotToCamera transformation from the robot origin to the camera's position
-         * @param stdDevFactor scalar factor to multiply the camrea's standard deviations by
+         * @param stdDevFactor scalar factor to multiply the camera's standard deviations by
+         * @param type the vision software backend used by the camera
          */
-        private Camera(String name, Transform3d robotToCamera, double stdDevFactor) {
-            this.data = new CameraData(name, robotToCamera, stdDevFactor);
+        private Camera(
+                String name, Transform3d robotToCamera, double stdDevFactor, CameraType type) {
+            this.name = name;
+            this.robotToCamera = robotToCamera;
+            this.stdDevFactor = stdDevFactor;
+            this.type = type;
         }
 
         public String getName() {
-            return data.name();
+            return this.name;
         }
 
         public Transform3d getRobotToCamera() {
-            return data.robotToCamera();
+            return this.robotToCamera;
         }
 
         public double getStdDevFactor() {
-            return data.stdDevFactor();
+            return this.stdDevFactor;
         }
 
-        /**
-         * Gets the backing data object
-         *
-         * @return The corresponding {@link CameraData} instance
-         */
-        public CameraData getData() {
-            return data;
+        public CameraType getCameraType() {
+            return this.type;
         }
     }
 
@@ -107,12 +119,24 @@ public interface VisionConstants {
         public int getIndex() {
             return index;
         }
+
+        private static final Pipeline[] CACHED_VALS = values();
+
+        public static Option<Pipeline> fromIndex(int index) {
+            for (Pipeline pipeline : CACHED_VALS) {
+                if (pipeline.getIndex() == index) {
+                    return Option.some(pipeline);
+                }
+            }
+            return Option.none();
+        }
     }
 
-    public enum VisionMode {
+    /** Represents the vision software backend used by a camera or observation. */
+    public enum CameraType {
+        /** Limelight lib backend using {@link VisionIOLimelight} */
         LIMELIGHT,
-        PHOTONVISION
+        /** Photon lib backend using {@link VisionIOPhoton} */
+        PHOTONVISION,
     }
-
-    VisionMode VISION_MODE = VisionMode.LIMELIGHT;
 }

@@ -13,23 +13,24 @@ import org.littletonrobotics.junction.AutoLogOutput;
 
 public interface VisionIO {
     @AutoLog
-    public static class VisionIOInputs {
+    class VisionIOInputs {
         public boolean connected = false;
-        public TargetObservation[] objectDetections = new TargetObservation[0];
+        public TargetObservation latestTargetObservation =
+                new TargetObservation(Rotation2d.ZERO, Rotation2d.ZERO);
         public PoseObservation[] poseObservations = new PoseObservation[0];
         public int[] tagIds = new int[0];
         public int currentPipeline = 0;
     }
 
-    public static class VisionIOOutputs {
+    class VisionIOOutputs {
         @AutoLogOutput(key = "Vision/MegaTag Mode")
         public MegaTagMode megaTagMode = MegaTagMode.MEGATAG_1;
 
         @AutoLogOutput(key = "Vision/Target Pipeline Index")
         public int pipeline = 0;
 
-        @AutoLogOutput(key = "Vision/AprilTag Whitelist")
-        public int[] aprilTagWhitelist = new int[0];
+        @AutoLogOutput(key = "Vision/AprilTag Allowlist")
+        public int[] aprilTagAllowlist = new int[0];
 
         @AutoLogOutput(key = "Vision/IMU Mode")
         public IMUMode imuMode = IMUMode.EXTERNAL_SEED_INTERNAL;
@@ -47,9 +48,13 @@ public interface VisionIO {
             double averageTagDistance,
             PoseObservationType type) {}
 
+    /** AprilTag localization algorithm type. */
     enum PoseObservationType {
+        /** Limelight proprietary algorithm */
         MEGATAG_1,
+        /** Limelight proprietary algorithm */
         MEGATAG_2,
+        /** Photonlib algorithm */
         PHOTONVISION
     }
 

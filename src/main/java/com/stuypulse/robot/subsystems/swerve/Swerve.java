@@ -6,19 +6,15 @@ package com.stuypulse.robot.subsystems.swerve;
 
 import static org.wpilib.units.Units.*;
 
-import com.stuypulse.robot.constants.FieldConstants;
 import com.stuypulse.robot.constants.GlobalSettings;
 import com.stuypulse.robot.constants.GlobalSettings.RobotMode;
 import com.stuypulse.robot.generated.TunerConstants;
 import com.stuypulse.robot.subsystems.vision.Vision.VisionConsumer;
 import com.stuypulse.robot.util.PeriodicSubsystem;
-import com.stuypulse.robot.util.robotsimulation.SimulatedMechanism;
 
 import org.wpilib.driverstation.RobotState;
-import org.wpilib.hardware.hal.HAL;
 import org.wpilib.math.estimator.SwerveDrivePoseEstimator;
 import org.wpilib.math.geometry.Pose2d;
-import org.wpilib.math.geometry.Pose3d;
 import org.wpilib.math.geometry.Rotation2d;
 import org.wpilib.math.geometry.Translation2d;
 import org.wpilib.math.geometry.Twist2d;
@@ -26,11 +22,8 @@ import org.wpilib.math.kinematics.ChassisVelocities;
 import org.wpilib.math.kinematics.SwerveDriveKinematics;
 import org.wpilib.math.kinematics.SwerveModulePosition;
 import org.wpilib.math.kinematics.SwerveModuleVelocity;
-import org.wpilib.math.linalg.Matrix;
-import org.wpilib.math.numbers.N1;
-import org.wpilib.math.numbers.N3;
-import org.wpilib.telemetry.Telemetry;
 import org.wpilib.util.Alert;
+import org.wpilib.util.UsageReporting;
 
 import java.util.Optional;
 import java.util.concurrent.locks.Lock;
@@ -38,7 +31,9 @@ import java.util.concurrent.locks.ReentrantLock;
 import org.littletonrobotics.junction.AutoLogOutput;
 import org.littletonrobotics.junction.Logger;
 
-public class Swerve extends PeriodicSubsystem implements SimulatedMechanism {
+// import org.wpilib.wpilibj2.command.sysid.SysIdRoutine;
+
+public class Swerve extends PeriodicSubsystem {
     // TunerConstants doesn't include these constants, so they are declared locally
     static final double ODOMETRY_FREQUENCY = TunerConstants.kCANBus.isNetworkFD() ? 250.0 : 100.0;
     public static final double DRIVE_BASE_RADIUS =
@@ -58,17 +53,14 @@ public class Swerve extends PeriodicSubsystem implements SimulatedMechanism {
                                     TunerConstants.BackRight.LocationX,
                                     TunerConstants.BackRight.LocationY)));
 
-    // PathPlanner config constants
-    // private static final double ROBOT_MASS_KG = 74.088;
-    // private static final double ROBOT_MOI = 6.883;
-    // private static final double WHEEL_COF = 1.2;
-
     static final Lock odometryLock = new ReentrantLock();
     private final GyroIO gyroIO;
     private final GyroIO secondaryGyroIO;
     private final GyroIOInputsAutoLogged gyroInputs = new GyroIOInputsAutoLogged();
     private final GyroIOInputsAutoLogged secondaryGyroInputs = new GyroIOInputsAutoLogged();
+
     private final Module[] modules = new Module[4]; // FL, FR, BL, BR
+    // private final SysIdRoutine sysId;
     private final Alert gyroDisconnectedAlert =
             new Alert(
                     "SwerveGyroDisconnect",
@@ -88,8 +80,6 @@ public class Swerve extends PeriodicSubsystem implements SimulatedMechanism {
             new SwerveDrivePoseEstimator(
                     kinematics, rawGyroRotation, lastModulePositions, Pose2d.ZERO);
 
-    public VisionConsumer visionConsumer = poseEstimator::addVisionMeasurement;
-
     public Swerve(
             GyroIO gyroIO,
             ModuleIO flModuleIO,
@@ -103,8 +93,9 @@ public class Swerve extends PeriodicSubsystem implements SimulatedMechanism {
         modules[2] = new Module(blModuleIO, 2, TunerConstants.BackLeft);
         modules[3] = new Module(brModuleIO, 3, TunerConstants.BackRight);
         this.secondaryGyroIO = secondaryGyroIO;
+
         // Usage reporting for swerve template
-        HAL.reportUsage("RobotDrive", "AdvantageKit Swerve");
+        UsageReporting.reportUsage("RobotDrive", "RobotDriveSwerve_AdvantageKit");
 
         // Start odometry thread
         PhoenixOdometryThread.getInstance().start();
@@ -113,32 +104,34 @@ public class Swerve extends PeriodicSubsystem implements SimulatedMechanism {
         // AutoBuilder.configure(
         // this::getPose,
         // this::setPose,
-        // this::getChassisVelocities,
+        // this::getChassisSpeeds,
         // this::runVelocity,
         // new PPHolonomicDriveController(
         // new PIDConstants(5.0, 0.0, 0.0), new PIDConstants(5.0, 0.0, 0.0)),
         // PP_CONFIG,
-        // () -> MatchState.getAlliance().orElse(Alliance.BLUE) == Alliance.RED //,
-        // // this // Uses the commands v2 subsystem type
-        // );
+        // () -> DriverStation.getAlliance().orElse(Alliance.Blue) == Alliance.Red,
+        // this);
         // Pathfinding.setPathfinder(new LocalADStarAK());
         // PathPlannerLogging.setLogActivePathCallback(
-        //         (activePath) -> {
-        //             Logger.recordOutput("Odometry/Trajectory", activePath.toArray(new
+        // (activePath) -> {
+        // Logger.recordOutput("Odometry/Trajectory", activePath.toArray(new
         // Pose2d[0]));
-        //         });
+        // });
         // PathPlannerLogging.setLogTargetPoseCallback(
-        //         (targetPose) -> {
-        //             Logger.recordOutput("Odometry/TrajectorySetpoint", targetPose);
-        //         });
-    }
+        // (targetPose) -> {
+        // Logger.recordOutput("Odometry/TrajectorySetpoint", targetPose);
+        // });
 
-    public void resetPose(final Pose2d pose) {
-        poseEstimator.resetPosition(rawGyroRotation, getModulePositions(), pose);
-    }
-
-    public void resetHeading(final Rotation2d heading) {
-        poseEstimator.resetRotation(heading);
+        // Configure SysId
+        // sysId =
+        // new SysIdRoutine(
+        // new SysIdRoutine.Config(
+        // null,
+        // null,
+        // null,
+        // (state) -> Logger.recordOutput("Drive/SysIdState", state.toString())),
+        // new SysIdRoutine.Mechanism(
+        // (voltage) -> runCharacterization(voltage.in(Volts)), null, this));
     }
 
     @Override
@@ -153,15 +146,9 @@ public class Swerve extends PeriodicSubsystem implements SimulatedMechanism {
         }
         odometryLock.unlock();
 
-        // Stop moving when disabled
-        if (RobotState.isDisabled()) {
-            for (var module : modules) {
-                module.stop();
-            }
-        }
-
         // Log empty setpoint states when disabled
-        if (RobotState.isDisabled()) {
+        if (RobotState.isDisabled() || !GlobalSettings.EnabledSubsystems.SWERVE.get()) {
+            stopModules();
             Logger.recordOutput("SwerveStates/Setpoints", new SwerveModuleVelocity[] {});
             Logger.recordOutput("SwerveStates/SetpointsOptimized", new SwerveModuleVelocity[] {});
         }
@@ -197,15 +184,10 @@ public class Swerve extends PeriodicSubsystem implements SimulatedMechanism {
             // Apply update
             poseEstimator.updateWithTime(sampleTimestamps[i], rawGyroRotation, modulePositions);
         }
-        Logger.recordOutput("AdvScope/SwerveStates", getChassisVelocities());
 
         // Update gyro alert
         gyroDisconnectedAlert.set(
                 !gyroInputs.connected && GlobalSettings.CURRENT_MODE != RobotMode.SIM);
-
-        Logger.recordOutput("Swerve/Pose", getPose());
-        FieldConstants.FIELD_2D.getRobotObject().setPose(getPose());
-        Telemetry.log("RealOutputs/Field", FieldConstants.FIELD_2D);
     }
 
     /**
@@ -214,8 +196,14 @@ public class Swerve extends PeriodicSubsystem implements SimulatedMechanism {
      * @param speeds Speeds in meters/sec
      */
     public void runVelocity(ChassisVelocities speeds) {
+        if (!GlobalSettings.EnabledSubsystems.SWERVE.get()) {
+            stopModules();
+
+            return;
+        }
+
         // Calculate module setpoints
-        ChassisVelocities discreteSpeeds = speeds.discretize(GlobalSettings.DT.in(Seconds));
+        ChassisVelocities discreteSpeeds = speeds.discretize(0.02);
         SwerveModuleVelocity[] setpointStates = kinematics.toSwerveModuleVelocities(discreteSpeeds);
         setpointStates =
                 SwerveDriveKinematics.desaturateWheelVelocities(
@@ -223,7 +211,7 @@ public class Swerve extends PeriodicSubsystem implements SimulatedMechanism {
 
         // Log unoptimized setpoints and setpoint speeds
         Logger.recordOutput("SwerveStates/Setpoints", setpointStates);
-        Logger.recordOutput("SwerveChassisVelocities/Setpoints", discreteSpeeds);
+        Logger.recordOutput("SwerveChassisSpeeds/Setpoints", discreteSpeeds);
 
         // Send setpoints to modules
         for (int i = 0; i < 4; i++) {
@@ -256,6 +244,12 @@ public class Swerve extends PeriodicSubsystem implements SimulatedMechanism {
         runVelocity(new ChassisVelocities());
     }
 
+    public void stopModules() {
+        for (var module : modules) {
+            module.stop();
+        }
+    }
+
     /**
      * Stops the drive and turns the modules to an X arrangement to resist movement. The modules
      * will return to their normal orientations the next time a nonzero velocity is requested.
@@ -270,12 +264,25 @@ public class Swerve extends PeriodicSubsystem implements SimulatedMechanism {
         stop();
     }
 
+    /** Returns a command to run a quasistatic test in the specified direction. */
+    // public Command sysIdQuasistatic(SysIdRoutine.Direction direction) {
+    //     return run(() -> runCharacterization(0.0))
+    //             .withTimeout(1.0)
+    //             .andThen(sysId.quasistatic(direction));
+    // }
+
+    // /** Returns a command to run a dynamic test in the specified direction. */
+    // public Command sysIdDynamic(SysIdRoutine.Direction direction) {
+    //     return run(() ->
+    // runCharacterization(0.0)).withTimeout(1.0).andThen(sysId.dynamic(direction));
+    // }
+
     /** Returns the module states (turn angles and drive velocities) for all of the modules. */
     @AutoLogOutput(key = "SwerveStates/Measured")
-    private SwerveModuleVelocity[] getModuleStates() {
+    private SwerveModuleVelocity[] getModuleVelocities() {
         SwerveModuleVelocity[] states = new SwerveModuleVelocity[4];
         for (int i = 0; i < 4; i++) {
-            states[i] = modules[i].getState();
+            states[i] = modules[i].getVelocity();
         }
         return states;
     }
@@ -290,9 +297,9 @@ public class Swerve extends PeriodicSubsystem implements SimulatedMechanism {
     }
 
     /** Returns the measured chassis speeds of the robot. */
-    @AutoLogOutput(key = "SwerveChassisVelocities/Measured")
-    private ChassisVelocities getChassisVelocities() {
-        return kinematics.toChassisVelocities(getModuleStates());
+    @AutoLogOutput(key = "SwerveChassisSpeeds/Measured")
+    private ChassisVelocities getChassisSpeeds() {
+        return kinematics.toChassisVelocities(getModuleVelocities());
     }
 
     /** Returns the position of each module in radians. */
@@ -319,29 +326,21 @@ public class Swerve extends PeriodicSubsystem implements SimulatedMechanism {
         return poseEstimator.getEstimatedPosition();
     }
 
-    @Override
-    public Pose3d getSimulatedPose() {
-        return new Pose3d(getPose());
-    }
-
     /** Returns the current odometry rotation. */
     public Rotation2d getRotation() {
         return getPose().getRotation();
     }
 
     /** Resets the current odometry pose. */
-    public void setPose(Pose2d pose) {
+    public void resetPose(Pose2d pose) {
         poseEstimator.resetPosition(rawGyroRotation, getModulePositions(), pose);
     }
 
-    /** Adds a new timestamped vision measurement. */
-    public void addVisionMeasurement(
-            Pose2d visionRobotPoseMeters,
-            double timestampSeconds,
-            Matrix<N3, N1> visionMeasurementStdDevs) {
-        poseEstimator.addVisionMeasurement(
-                visionRobotPoseMeters, timestampSeconds, visionMeasurementStdDevs);
+    public void resetRotation(Rotation2d rotation) {
+        poseEstimator.resetRotation(rotation);
     }
+
+    public VisionConsumer visionConsumer = poseEstimator::addVisionMeasurement;
 
     /** Returns the maximum linear speed in meters per sec. */
     public double getMaxLinearSpeedMetersPerSec() {

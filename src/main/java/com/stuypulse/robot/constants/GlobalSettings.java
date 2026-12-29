@@ -9,9 +9,9 @@ import static org.wpilib.units.Units.*;
 import org.wpilib.framework.RobotBase;
 import org.wpilib.math.geometry.Pose2d;
 import org.wpilib.math.geometry.Rotation2d;
+import org.wpilib.tunable.TunableBoolean;
+import org.wpilib.tunable.Tunables;
 import org.wpilib.units.measure.*;
-
-import org.littletonrobotics.junction.networktables.LoggedNetworkBoolean;
 
 /** File containing non-subsystem settings for the robot. */
 public interface GlobalSettings {
@@ -22,8 +22,8 @@ public interface GlobalSettings {
      * functionality from external dashboards.
      */
     interface EnabledSubsystems {
-        LoggedNetworkBoolean VISION =
-                new LoggedNetworkBoolean("Tunable/EnabledSubsystems/Vision", true);
+        TunableBoolean SWERVE = Tunables.addBoolean("Tunable/EnabledSubsystems/Swerve", true);
+        TunableBoolean VISION = Tunables.addBoolean("Tunable/EnabledSubsystems/Vision", true);
     }
 
     /** What mode the robot is in when running a simulation. */
@@ -80,15 +80,15 @@ public interface GlobalSettings {
     }
 
     interface DriverConstants {
-        public interface Driving {
+        public interface Translation {
             double DEADBAND = 0.05;
-            double RC = 0.05;
+            Time LOW_PASS_TIME_CONSTANT = Seconds.of(0.05);
             double POWER = 2.0;
         }
 
-        public interface Turning {
+        public interface Rotation {
             double DEADBAND = 0.07;
-            double RC = 0.05;
+            Time LOW_PASS_TIME_CONSTANT = Seconds.of(0.05);
             double POWER = 2.0;
         }
 

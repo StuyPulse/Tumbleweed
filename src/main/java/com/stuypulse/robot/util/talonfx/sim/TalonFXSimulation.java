@@ -5,26 +5,25 @@
 package com.stuypulse.robot.util.talonfx.sim;
 
 import com.stuypulse.robot.util.talonfx.config.TalonFXConfig;
+import com.stuypulse.robot.util.talonfx.logged.LoggedTalonFX;
 
 import org.wpilib.system.RobotController;
 import org.wpilib.units.measure.*;
 
 import com.ctre.phoenix6.CANBus;
 import com.ctre.phoenix6.configs.MotorOutputConfigs;
-import com.ctre.phoenix6.hardware.TalonFX;
 import com.ctre.phoenix6.sim.TalonFXSimState;
 
 /**
+ * A simulation wrapper for the TalonFX motor controller.
  *
+ * <p>This allows for simulating the behavior of a CTRE motor controller by using WPILib's linear
+ * system simulation classes. This class is designed to be used in a conjunction with a {@link
+ * SystemSim} instance that abstracts all types of WPILib linear sims.
  *
- * <h2>TalonFX Simulation</h2>
- *
- * <p>This is a simulation wrapper for the TalonFX motor controller. It allows for simulating the
- * behavior of a CTRE motor controller by using WPILib's linear system simulation classes. This
- * class is designed to be used in a conjunction with a SystemSim instance that abstracts all types
- * of WPILib linear sims.
+ * @see SystemSim
  */
-public class TalonFXSimulation extends TalonFX {
+public class TalonFXSimulation extends LoggedTalonFX {
     private final SystemSim<?> simMotor;
     private double gearRatio;
 

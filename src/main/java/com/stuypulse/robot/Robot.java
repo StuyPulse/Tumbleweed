@@ -6,7 +6,7 @@ package com.stuypulse.robot;
 
 import com.stuypulse.robot.commands.auton.AutonFactory;
 import com.stuypulse.robot.commands.subsystems.BVCCommands;
-import com.stuypulse.robot.commands.subsystems.DriveCommands;
+import com.stuypulse.robot.commands.subsystems.SwerveCommands;
 import com.stuypulse.robot.constants.FieldConstants;
 import com.stuypulse.robot.constants.GlobalPorts;
 import com.stuypulse.robot.constants.GlobalSettings;
@@ -25,8 +25,9 @@ import com.stuypulse.robot.subsystems.vision.Vision;
 import com.stuypulse.robot.subsystems.vision.VisionConstants;
 import com.stuypulse.robot.subsystems.vision.VisionConstants.Camera;
 import com.stuypulse.robot.subsystems.vision.VisionIO;
-import com.stuypulse.robot.subsystems.vision.VisionIOLimelightLib;
+import com.stuypulse.robot.subsystems.vision.VisionIOLimelight;
 import com.stuypulse.robot.util.PeriodicSubsystem;
+import com.stuypulse.robot.util.auton.Auton;
 
 import org.wpilib.command3.Command;
 import org.wpilib.command3.Scheduler;
@@ -104,7 +105,7 @@ public class Robot extends LoggedOpModeRobot {
                 for (Camera camera : VisionConstants.Camera.values()) {
                     visionIOMap.put(
                             camera,
-                            new VisionIOLimelightLib(camera.getName(), camera.getRobotToCamera()));
+                            new VisionIOLimelight(camera.getName(), camera.getRobotToCamera()));
                 }
             }
 
@@ -136,7 +137,7 @@ public class Robot extends LoggedOpModeRobot {
                 }
             }
         }
-        vision = new Vision(swerve.visionConsumer, visionIOMap, swerve::getPose);
+        vision = new Vision(swerve.visionConsumer, visionIOMap, swerve::getRotation);
 
         configureDefaultCommands();
         configureButtonBindings();
@@ -204,26 +205,24 @@ public class Robot extends LoggedOpModeRobot {
     }
 
     private void configureDefaultCommands() {
-        swerve.setDefaultCommand(
-                DriveCommands.joystickDrive(
-                        swerve, driver::getLeftY, driver::getLeftX, () -> -driver.getRightX()));
+        swerve.setDefaultCommand(SwerveCommands.joystickDrive(swerve, driver));
     }
 
     private void configureButtonBindings() {
         driver.dpadLeft()
                 .onTrue(
-                        Command.noRequirements(coroutine -> swerve.resetHeading(Rotation2d.ZERO))
+                        Command.noRequirements(coroutine -> swerve.resetRotation(Rotation2d.ZERO))
                                 .named("Swerve Reset Heading"));
         driver.faceDown().whileTrue(BVCCommands.PIDToPose(swerve, "BVCPose"));
         driver.faceRight().whileTrue(BVCCommands.PIDToRyan(swerve, "RyanPose"));
 
-        driver.faceLeft().onTrue(DriveCommands.xMode(swerve));
+        driver.faceLeft().onTrue(SwerveCommands.xMode(swerve));
     }
 
     private void configureAutons() {
         AutonFactory autonFactory = new AutonFactory(swerve, vision);
 
-        AutonOpMode.addDefaultAuton("Do Nothing", autonFactory.doNothingAuton());
+        new Auton("Do Nothing", autonFactory.doNothingAuton()).register();
 
         addOpMode(RobotMode.AUTONOMOUS, "Chooser Auton", () -> new AutonOpMode(this));
     }

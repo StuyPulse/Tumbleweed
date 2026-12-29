@@ -8,7 +8,7 @@ import com.stuypulse.robot.generated.TunerConstants;
 
 import org.wpilib.math.filter.Debouncer;
 import org.wpilib.math.geometry.Rotation2d;
-import org.wpilib.math.util.Units;
+import org.wpilib.math.util.UnitConversions;
 import org.wpilib.units.measure.Angle;
 import org.wpilib.units.measure.AngularVelocity;
 import org.wpilib.units.measure.Current;
@@ -44,6 +44,13 @@ import java.util.function.Supplier;
  * <p>Device configuration and other behaviors not exposed by TunerConstants can be customized here.
  */
 public class ModuleIOTalonFX implements ModuleIO {
+    private static void tryUntilOk(int maxAttempts, Supplier<StatusCode> command) {
+        for (int i = 0; i < maxAttempts; i++) {
+            var error = command.get();
+            if (error.isOK()) break;
+        }
+    }
+
     private final SwerveModuleConstants<
                     TalonFXConfiguration, TalonFXConfiguration, CANcoderConfiguration>
             constants;
@@ -84,9 +91,12 @@ public class ModuleIOTalonFX implements ModuleIO {
     private final StatusSignal<Current> turnCurrent;
 
     // Connection debouncers
-    private final Debouncer driveConnectedDebounce = new Debouncer(0.5);
-    private final Debouncer turnConnectedDebounce = new Debouncer(0.5);
-    private final Debouncer turnEncoderConnectedDebounce = new Debouncer(0.5);
+    private final Debouncer driveConnectedDebounce =
+            new Debouncer(0.5, Debouncer.DebounceType.FALLING);
+    private final Debouncer turnConnectedDebounce =
+            new Debouncer(0.5, Debouncer.DebounceType.FALLING);
+    private final Debouncer turnEncoderConnectedDebounce =
+            new Debouncer(0.5, Debouncer.DebounceType.FALLING);
 
     public ModuleIOTalonFX(
             SwerveModuleConstants<TalonFXConfiguration, TalonFXConfiguration, CANcoderConfiguration>
@@ -124,8 +134,7 @@ public class ModuleIOTalonFX implements ModuleIO {
                     case SyncCANcoder -> FeedbackSensorSourceValue.SyncCANcoder;
                     default ->
                             throw new RuntimeException(
-                                    "You are using an unsupported swerve configuration, which this template does not support without manual customization. \n"
-                                            + "The 2025 release of Phoenix supports some swerve configurations which were not available during 2025 beta testing, preventing any development and support from the AdvantageKit developers.");
+                                    "You have selected a turn feedback source that is not supported by the default implementation of ModuleIOTalonFX. Please check the AdvantageKit documentation for more information on alternative configurations: https://docs.advantagekit.org/getting-started/template-projects/talonfx-swerve-template#custom-module-implementations");
                 };
         turnConfig.Feedback.RotorToSensorRatio = constants.SteerMotorGearRatio;
         turnConfig.MotionMagic.MotionMagicCruiseVelocity = 100.0 / constants.SteerMotorGearRatio;
@@ -155,7 +164,7 @@ public class ModuleIOTalonFX implements ModuleIO {
         // Create drive status signals
         drivePosition = driveTalon.getPosition();
         drivePositionQueue =
-                PhoenixOdometryThread.getInstance().registerSignal(driveTalon.getPosition());
+                PhoenixOdometryThread.getInstance().registerSignal(drivePosition.clone());
         driveVelocity = driveTalon.getVelocity();
         driveAppliedVolts = driveTalon.getMotorVoltage();
         driveCurrent = driveTalon.getStatorCurrent();
@@ -164,7 +173,7 @@ public class ModuleIOTalonFX implements ModuleIO {
         turnAbsolutePosition = cancoder.getAbsolutePosition();
         turnPosition = turnTalon.getPosition();
         turnPositionQueue =
-                PhoenixOdometryThread.getInstance().registerSignal(turnTalon.getPosition());
+                PhoenixOdometryThread.getInstance().registerSignal(turnPosition.clone());
         turnVelocity = turnTalon.getVelocity();
         turnAppliedVolts = turnTalon.getMotorVoltage();
         turnCurrent = turnTalon.getStatorCurrent();
@@ -197,8 +206,10 @@ public class ModuleIOTalonFX implements ModuleIO {
 
         // Update drive inputs
         inputs.driveConnected = driveConnectedDebounce.calculate(driveStatus.isOK());
-        inputs.drivePositionRad = Units.rotationsToRadians(drivePosition.getValueAsDouble());
-        inputs.driveVelocityRadPerSec = Units.rotationsToRadians(driveVelocity.getValueAsDouble());
+        inputs.drivePositionRad =
+                UnitConversions.rotationsToRadians(drivePosition.getValueAsDouble());
+        inputs.driveVelocityRadPerSec =
+                UnitConversions.rotationsToRadians(driveVelocity.getValueAsDouble());
         inputs.driveAppliedVolts = driveAppliedVolts.getValueAsDouble();
         inputs.driveCurrentAmps = driveCurrent.getValueAsDouble();
 
@@ -209,7 +220,8 @@ public class ModuleIOTalonFX implements ModuleIO {
         inputs.turnAbsolutePosition =
                 Rotation2d.fromRotations(turnAbsolutePosition.getValueAsDouble());
         inputs.turnPosition = Rotation2d.fromRotations(turnPosition.getValueAsDouble());
-        inputs.turnVelocityRadPerSec = Units.rotationsToRadians(turnVelocity.getValueAsDouble());
+        inputs.turnVelocityRadPerSec =
+                UnitConversions.rotationsToRadians(turnVelocity.getValueAsDouble());
         inputs.turnAppliedVolts = turnAppliedVolts.getValueAsDouble();
         inputs.turnCurrentAmps = turnCurrent.getValueAsDouble();
 
@@ -218,7 +230,7 @@ public class ModuleIOTalonFX implements ModuleIO {
                 timestampQueue.stream().mapToDouble((Double value) -> value).toArray();
         inputs.odometryDrivePositionsRad =
                 drivePositionQueue.stream()
-                        .mapToDouble((Double value) -> Units.rotationsToRadians(value))
+                        .mapToDouble((Double value) -> UnitConversions.rotationsToRadians(value))
                         .toArray();
         inputs.odometryTurnPositions =
                 turnPositionQueue.stream()
@@ -249,7 +261,7 @@ public class ModuleIOTalonFX implements ModuleIO {
 
     @Override
     public void setDriveVelocity(double velocityRadPerSec) {
-        double velocityRotPerSec = Units.radiansToRotations(velocityRadPerSec);
+        double velocityRotPerSec = UnitConversions.radiansToRotations(velocityRadPerSec);
         driveTalon.setControl(
                 switch (constants.DriveMotorClosedLoopOutput) {
                     case Voltage -> velocityVoltageRequest.withVelocity(velocityRotPerSec);
@@ -266,12 +278,5 @@ public class ModuleIOTalonFX implements ModuleIO {
                     case TorqueCurrentFOC ->
                             positionTorqueCurrentRequest.withPosition(rotation.getRotations());
                 });
-    }
-
-    private void tryUntilOk(int maxAttempts, Supplier<StatusCode> command) {
-        for (int i = 0; i < maxAttempts; i++) {
-            var error = command.get();
-            if (error.isOK()) break;
-        }
     }
 }
