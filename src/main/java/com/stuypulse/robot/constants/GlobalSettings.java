@@ -44,7 +44,7 @@ public interface GlobalSettings {
 
     interface DriveSettings {
         public interface Constraints {
-            LinearVelocity MAX_VELOCITY = MetersPerSecond.of(4.3);
+            LinearVelocity MAX_VELOCITY = MetersPerSecond.of(3.76); // or 4.3
 
             LinearAcceleration MAX_ACCEL = MetersPerSecondPerSecond.of(20.0);
 
