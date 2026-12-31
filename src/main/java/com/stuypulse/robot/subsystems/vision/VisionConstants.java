@@ -48,10 +48,6 @@ public interface VisionConstants {
         double BUZZ_DEBOUNCE = 0.25;
     }
 
-    interface BVCConstants {
-        Distance BUMPER_HEIGHT = Meters.of(0.1);
-    }
-
     /**
      * Represents a camera from its physical position and identified by name, which must be unique.
      *
@@ -60,11 +56,16 @@ public interface VisionConstants {
      * </code>
      */
     public enum Camera {
-        THE_WATCHER(
+        THE_LL(
                 "limelight",
-                new Transform3d(12.860069, 3.104600, -7.036811, Rotation3d.ZERO),
+                new Transform3d(12.547, 3.105, 6.338, new Rotation3d(Math.PI, 0, 0)),
                 1.0,
-                CameraType.LIMELIGHT);
+                CameraType.LIMELIGHT),
+        ARDU(
+            "Arducam-2MP-Global-Shutter-CAM",
+            new Transform3d(12.429933, -3.613769, 6.134, new Rotation3d(Math.PI, 0, 0)),
+            1.0,
+            CameraType.PHOTONVISION);
 
         private final String name;
         private final Transform3d robotToCamera;
@@ -107,17 +108,26 @@ public interface VisionConstants {
     public enum Pipeline {
         HIGH_SUN(0),
         LOW_SUN(1),
-        LAB(2),
-        BUMPER_DET(3);
+        OBJ_DET(2, false);
 
         private final int index;
+        private final boolean isTagDetector;
 
         private Pipeline(int index) {
-            this.index = index;
+          this(index, true);
+        }
+
+        private Pipeline(int index, boolean isTagDetector) {
+          this.index = index;
+          this.isTagDetector = isTagDetector;
         }
 
         public int getIndex() {
             return index;
+        }
+
+        public boolean isApriltagDetector() {
+          return isTagDetector;
         }
 
         private static final Pipeline[] CACHED_VALS = values();
