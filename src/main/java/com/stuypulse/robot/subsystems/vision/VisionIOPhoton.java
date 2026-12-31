@@ -40,6 +40,8 @@ public class VisionIOPhoton implements VisionIO {
     public void updateInputs(VisionIOInputs inputs) {
         inputs.connected = camera.isConnected();
 
+        // boolean isTagDetector =
+        // Pipeline.fromIndex(inputs.currentPipeline).orElseThrow().isApriltagDetector();
         // Read new camera observations
         Set<Short> tagIds = new HashSet<>();
         List<PoseObservation> poseObservations = new ArrayList<>();

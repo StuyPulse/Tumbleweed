@@ -4,14 +4,12 @@
 /**************************************************************/
 package com.stuypulse.robot.subsystems.vision;
 
-import static org.wpilib.units.Units.Meters;
 import static org.wpilib.units.Units.Seconds;
 
 import org.wpilib.math.geometry.Rotation3d;
 import org.wpilib.math.geometry.Transform3d;
 import org.wpilib.tunable.TunableBoolean;
 import org.wpilib.tunable.Tunables;
-import org.wpilib.units.measure.Distance;
 import org.wpilib.units.measure.Time;
 import org.wpilib.util.option.Option;
 
@@ -62,10 +60,10 @@ public interface VisionConstants {
                 1.0,
                 CameraType.LIMELIGHT),
         ARDU(
-            "Arducam-2MP-Global-Shutter-CAM",
-            new Transform3d(12.429933, -3.613769, 6.134, new Rotation3d(Math.PI, 0, 0)),
-            1.0,
-            CameraType.PHOTONVISION);
+                "Arducam-2MP-Global-Shutter-CAM",
+                new Transform3d(12.429933, -3.613769, 6.134, new Rotation3d(Math.PI, 0, 0)),
+                1.0,
+                CameraType.PHOTONVISION);
 
         private final String name;
         private final Transform3d robotToCamera;
@@ -114,12 +112,12 @@ public interface VisionConstants {
         private final boolean isTagDetector;
 
         private Pipeline(int index) {
-          this(index, true);
+            this(index, true);
         }
 
         private Pipeline(int index, boolean isTagDetector) {
-          this.index = index;
-          this.isTagDetector = isTagDetector;
+            this.index = index;
+            this.isTagDetector = isTagDetector;
         }
 
         public int getIndex() {
@@ -127,7 +125,7 @@ public interface VisionConstants {
         }
 
         public boolean isApriltagDetector() {
-          return isTagDetector;
+            return isTagDetector;
         }
 
         private static final Pipeline[] CACHED_VALS = values();
